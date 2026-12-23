@@ -6,20 +6,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1-arm64.dmg"><img src="assets/download-macos.svg" alt="Download for macOS (Apple Silicon, .dmg)" width="230"></a>
-  <a href="https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1.exe"><img src="assets/download-windows.svg" alt="Download for Windows (x64, portable .exe)" width="230"></a>
-  <a href="https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1.AppImage"><img src="assets/download-linux.svg" alt="Download for Linux (x64, AppImage)" width="230"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/flarewaveLTD/bytescape/releases/latest"><img src="assets/download-all.svg" alt="All downloads and versions" width="170"></a>
-  <br><sub>v2.0.1 · signed and notarized for macOS, see the <a href="#download">install notes</a> for Windows and Linux</sub>
+  <a href="https://github.com/goncharovpavel/bytescape/releases/download/v2.0.1-readonly/Bytescape-2.0.1-readonly-arm64.dmg"><img src="assets/download-macos.svg" alt="Download Bytescape Read Only for macOS (Apple Silicon, .dmg)" width="230"></a>
+  <br><sub>v2.0.1 Read Only · <a href="#download">Installation notes</a></sub>
 </p>
 
-# Bytescape
+# Bytescape — Read Only
 
 See what is eating your disk. Bytescape scans a folder or a whole drive and draws it as a treemap. This build is permanently **Read Only**: it shows what takes space, what could be cleaned up and which files are duplicates, but it never changes, moves or deletes your files.
 
-[Watch the one minute tour](https://bytescape.flarewave.io/video/bytescape-2.0.mp4)
+This fork of [Bytescape](https://github.com/flarewaveLTD/bytescape) removes Trash commands and delete shortcuts, disables AI and MCP access, and keeps scan data in a private temporary folder for each session. [See what changed](#read-only-mode).
 
 ## Features
 
@@ -55,18 +50,9 @@ See what is eating your disk. Bytescape scans a folder or a whole drive and draw
 
 ## Download
 
-Download the current version (2.0.1) directly, or browse all versions on [Releases](https://github.com/flarewaveLTD/bytescape/releases):
+[Download Bytescape Read Only 2.0.1 for macOS (Apple Silicon)](https://github.com/goncharovpavel/bytescape/releases/download/v2.0.1-readonly/Bytescape-2.0.1-readonly-arm64.dmg). Open the DMG and drag Bytescape into Applications.
 
-| Platform | Download |
-| --- | --- |
-| macOS (Apple Silicon) | [Bytescape-2.0.1-arm64.dmg](https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1-arm64.dmg) or [.zip](https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1-arm64-mac.zip) |
-| Windows (x64) | [Bytescape-2.0.1.exe](https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1.exe) (portable, no install) |
-| Linux (x64) | [Bytescape-2.0.1.AppImage](https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1.AppImage) or [.deb](https://github.com/flarewaveLTD/bytescape/releases/download/v2.0.1/Bytescape-2.0.1-amd64.deb) |
-
-The macOS build is signed with a Developer ID and notarized by Apple, so it opens like any other app. The Windows and Linux builds are not signed yet:
-
-- **Windows** SmartScreen may warn: choose **More info**, then **Run anyway**. The app uses Microsoft WebView2, which is part of Windows 11 and of Windows 10 with its updates.
-- **Linux**: make the AppImage executable with `chmod +x Bytescape-*.AppImage`, or install the `.deb` with `sudo apt install ./Bytescape-*.deb`. Both need Ubuntu 22.04, Debian 12 or newer.
+This fork uses an ad hoc signature and has not been notarized by Apple. macOS may block the first launch. Check the SHA-256 checksum on the [release page](https://github.com/goncharovpavel/bytescape/releases/tag/v2.0.1-readonly) before opening the app.
 
 ## Build from source
 
