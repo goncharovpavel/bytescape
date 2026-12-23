@@ -1,8 +1,7 @@
 //! The entries file: everything a scan found, one block per folder.
 //!
 //! A home folder can hold 13 million files, so they are written here as they are
-//! found and read back only when needed. A block is never changed: a folder that
-//! loses an entry to the Trash gets a new block, and the old one is left unused.
+//! found and read back only when needed. Blocks are written once and never changed.
 
 use std::{
     fs::{File, OpenOptions},

@@ -1,16 +1,10 @@
-import { useState } from "react";
-import type { KeepScans, ScanMeta, StorageSettings } from "../types";
-import * as api from "../api";
+import type { ScanMeta } from "../types";
 import { formatBytes } from "../format";
 import { FolderIcon, PlusIcon } from "../components/icons";
 
 interface ScansScreenProps {
   scans: ScanMeta[];
-  storage: StorageSettings | null;
-  onChangeStorage: () => void;
-  onKeepScansChange: (value: KeepScans) => void;
   onOpen: (scan: ScanMeta) => void;
-  onDelete: (ids: string[]) => Promise<void>;
   onNewScan: () => void;
 }
 
@@ -21,80 +15,24 @@ const STATUS_LABELS: Record<ScanMeta["status"], string> = {
   failed: "Failed"
 };
 
-const KEEP_OPTIONS: Array<{ value: KeepScans; label: string }> = [
-  { value: "quit", label: "when I quit Bytescape" },
-  { value: "1d", label: "1 day after the scan" },
-  { value: "3d", label: "3 days after the scan" },
-  { value: "7d", label: "7 days after the scan" },
-  { value: "next", label: "only when I start a new scan" }
-];
-
-export function ScansScreen({ scans, storage, onChangeStorage, onKeepScansChange, onOpen, onDelete, onNewScan }: ScansScreenProps) {
-  const [deleting, setDeleting] = useState<Set<string>>(new Set());
-  // Only the latest scan is worth showing: starting a scan removes older
-  // ones, so anything else here is left over from a run that got stuck or
-  // was interrupted, and only needs a way to be cleared.
+/** Scans live only in this session's temporary folder; nothing is kept on disk after quitting. */
+export function ScansScreen({ scans, onOpen, onNewScan }: ScansScreenProps) {
   const latest = scans.slice(0, 1);
-  const leftovers = scans.slice(1).filter((scan) => scan.status !== "running");
-
-  const remove = async (targets: ScanMeta[]) => {
-    if (!targets.length) return;
-    const message =
-      targets.length === 1
-        ? `Delete the saved scan of ${targets[0]?.rootPath}? This frees its disk space; your files are not touched.`
-        : `Delete ${targets.length} old saved scans? This frees their disk space; your files are not touched.`;
-    if (!(await api.confirm(message, "Delete"))) return;
-    const ids = targets.map((scan) => scan.id);
-    setDeleting((current) => new Set([...current, ...ids]));
-    try {
-      await onDelete(ids);
-    } finally {
-      setDeleting((current) => {
-        const next = new Set(current);
-        for (const id of ids) next.delete(id);
-        return next;
-      });
-    }
-  };
 
   return (
     <div className="scans-screen">
       <div className="scans-header">
         <div>
-          <div className="screen-title">Last scan</div>
-          <div className="screen-sub">Reopen it instantly. Starting a new scan replaces it, and it is deleted on the schedule below.</div>
+          <div className="screen-title">This session</div>
+          <div className="screen-sub">
+            Read Only: scan data is kept only in a private temporary folder for this session and is removed when you quit. Your
+            files are never changed or deleted.
+          </div>
         </div>
         <button type="button" className="btn-primary" onClick={onNewScan}>
           <PlusIcon /> New scan
         </button>
       </div>
-      {storage ? (
-        <div className="scans-storage">
-          <span>
-            Scan data: <span className="mono">{storage.scanRoot}</span>
-            {storage.storeBytes > 0 ? <> · uses about {formatBytes(storage.storeBytes)}</> : null} · {formatBytes(storage.freeBytes)} free
-          </span>
-          <button type="button" className="btn-ghost" onClick={onChangeStorage}>
-            Change…
-          </button>
-        </div>
-      ) : null}
-      {storage ? (
-        <label className="scans-storage scans-retention">
-          <span>Delete saved scan data</span>
-          <select
-            className="scans-retention-select"
-            value={storage.keepScans}
-            onChange={(event) => onKeepScansChange(event.target.value as KeepScans)}
-          >
-            {KEEP_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
       <div className="scans-list">
         {latest.map((scan) => (
           <div
@@ -125,37 +63,9 @@ export function ScansScreen({ scans, storage, onChangeStorage, onKeepScansChange
               <div style={{ fontSize: 12, color: "var(--fg-3)", marginTop: 2 }}>{new Date(scan.startedAt).toLocaleString()}</div>
             </div>
             <span className="btn-secondary scan-card-open">Open</span>
-            <button
-              type="button"
-              className="btn-secondary btn-danger"
-              title={scan.status === "running" ? "Cancel the scan before deleting it" : "Delete this saved scan"}
-              disabled={scan.status === "running" || deleting.has(scan.id)}
-              onClick={(event) => {
-                event.stopPropagation();
-                void remove([scan]);
-              }}
-            >
-              {deleting.has(scan.id) ? "Deleting…" : "Delete"}
-            </button>
           </div>
         ))}
         {!scans.length ? <div className="scans-empty">No scans yet.</div> : null}
-        {leftovers.length ? (
-          <div className="scans-leftovers">
-            <span>
-              {leftovers.length === 1 ? "1 older scan" : `${leftovers.length} older scans`} from an earlier run (stuck or interrupted) still
-              {leftovers.length === 1 ? " takes" : " take"} up space.
-            </span>
-            <button
-              type="button"
-              className="btn-secondary btn-danger"
-              disabled={leftovers.some((scan) => deleting.has(scan.id))}
-              onClick={() => void remove(leftovers)}
-            >
-              {leftovers.some((scan) => deleting.has(scan.id)) ? "Deleting…" : "Delete old scans"}
-            </button>
-          </div>
-        ) : null}
       </div>
     </div>
   );

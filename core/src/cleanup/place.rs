@@ -64,7 +64,7 @@ const PACKAGES: &[&str] = &[
     "vmwarevm",
 ];
 
-/// Trash in a synced folder deletes on every device.
+/// Removing something in a synced folder changes it on every device.
 const SYNCED: &[&str] = &["dropbox", "google drive", "box", "box sync", "pcloud drive", "mega"];
 
 /// Files a database writes ahead end in .log too.

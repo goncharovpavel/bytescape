@@ -1,6 +1,7 @@
-//! How much space deleting really gives back. Copies can share their space on
-//! disk: package managers link one store into every project, and copying a file
-//! on a Mac makes no second set of its contents. Deleting one then frees nothing.
+//! How much space removing something would really give back. Copies can share
+//! their space on disk: package managers link one store into every project, and
+//! copying a file on a Mac makes no second set of its contents. Removing one then
+//! frees nothing. Only metadata is read; nothing is changed.
 
 use std::{
     io,
@@ -14,7 +15,7 @@ use crate::{disk, scan::Scan};
 const LARGEST: usize = 200;
 const SAMPLE: usize = 800;
 
-/// What deleting these files and folders frees.
+/// What removing these files and folders would free.
 pub fn freed(scan: &Scan, paths: &[String]) -> u64 {
     let of_one = |path: &String| {
         let path = Path::new(path);

@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import type { HiddenFolders, ScanError, ScanNode } from "../../types";
 import * as api from "../../api";
-import { rowsToShow, sizeLabel, trashTitle } from "../../hidden";
+import { rowsToShow, sizeLabel } from "../../hidden";
 import { HiddenRows } from "../../components/HiddenRows";
 import { FileDatesLine, datesTooltip } from "../../components/FileDatesLine";
-import { CheckIcon, ChevronRightIcon, CopyIcon, FolderIcon, SparkIcon, TrashIcon } from "../../components/icons";
+import { CheckIcon, ChevronRightIcon, CopyIcon, FolderIcon, SparkIcon } from "../../components/icons";
 import { formatBytes, formatDate, paletteColor } from "../../format";
 import { useCopied } from "../../useCopied";
 import { useFileDates } from "../../useFileDates";
 
-/** Advanced mode's side panel: the open folder and what is in it. */
+/** Advanced mode's side panel: the open folder and what is in it. Read only. */
 export function DetailPanel({
   scanId,
   node,
@@ -19,9 +19,7 @@ export function DetailPanel({
   reclaimTotalLabel,
   suggestCount,
   onDrill,
-  onTrash,
   onGoCleanup,
-  askAiHint,
   hiddenFolders,
   hidden
 }: {
@@ -33,9 +31,7 @@ export function DetailPanel({
   reclaimTotalLabel: string;
   suggestCount: number;
   onDrill: (node: ScanNode) => void;
-  onTrash: (node: ScanNode) => void;
   onGoCleanup: () => void;
-  askAiHint: ReactNode;
   hiddenFolders: ReactNode;
   hidden: HiddenFolders | null;
 }) {
@@ -98,8 +94,8 @@ export function DetailPanel({
               <SparkIcon size={18} />
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700 }}>Free up {reclaimTotalLabel}</div>
-              <div style={{ fontSize: 11.5, color: "var(--fg-2)", marginTop: 1 }}>{suggestCount} {suggestCount === 1 ? "item" : "items"} suggested for cleanup</div>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>Could free up {reclaimTotalLabel}</div>
+              <div style={{ fontSize: 11.5, color: "var(--fg-2)", marginTop: 1 }}>{suggestCount} {suggestCount === 1 ? "item" : "items"} recommended for review</div>
             </div>
             <span style={{ color: "var(--ok)", display: "inline-flex" }}>
               <ChevronRightIcon />
@@ -107,7 +103,6 @@ export function DetailPanel({
           </button>
         </div>
       ) : null}
-      {askAiHint ? <div className="detail-panel-cta">{askAiHint}</div> : null}
       <div className="detail-panel-contents">
         <div className="detail-panel-contents-head">
           <span style={{ fontSize: 13, fontWeight: 700 }}>Contents</span>
@@ -125,18 +120,6 @@ export function DetailPanel({
               </div>
               <FileDatesLine dates={dates.get(row.path)} hiddenCount={row.hiddenCount} short />
             </div>
-            <button
-              type="button"
-              className="row-trash-btn row-trash-btn-sm"
-              title={trashTitle(row)}
-              disabled={row.hiddenCount > 0}
-              onClick={(event) => {
-                event.stopPropagation();
-                onTrash(row);
-              }}
-            >
-              <TrashIcon />
-            </button>
             <span style={{ color: row.kind === "directory" ? "var(--fg-3)" : "transparent" }}>
               <ChevronRightIcon />
             </span>

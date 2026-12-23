@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import type { HiddenFolders, ScanNode } from "../../types";
 import * as api from "../../api";
 import { Breadcrumb, type Crumb } from "../../components/Breadcrumb";
-import { rowsToShow, sizeLabel, trashTitle } from "../../hidden";
+import { rowsToShow, sizeLabel } from "../../hidden";
 import { HiddenRows } from "../../components/HiddenRows";
 import { FileDatesLine } from "../../components/FileDatesLine";
-import { CheckIcon, ChevronRightIcon, CopyIcon, FolderIcon, OpenIcon, SparkIcon, TrashIcon } from "../../components/icons";
+import { CheckIcon, ChevronRightIcon, CopyIcon, FolderIcon, OpenIcon, SparkIcon } from "../../components/icons";
 import { formatBytes, paletteColor } from "../../format";
 import { useCopied } from "../../useCopied";
 import { useFileDates } from "../../useFileDates";
@@ -13,7 +13,7 @@ import { useFileDates } from "../../useFileDates";
 const PLATFORM = navigator.userAgent;
 const FILE_MANAGER = /Mac/i.test(PLATFORM) ? "Finder" : /Windows/i.test(PLATFORM) ? "Explorer" : "file manager";
 
-/** Simple mode: the biggest items of the open folder as a list. */
+/** Simple mode: the biggest items of the open folder as a list. Read only. */
 export function SimpleView({
   scanId,
   node,
@@ -24,9 +24,7 @@ export function SimpleView({
   stack,
   folderLoading,
   onDrill,
-  onTrash,
   onGoToCrumb,
-  askAiHint,
   hiddenFolders,
   hidden
 }: {
@@ -39,9 +37,7 @@ export function SimpleView({
   stack: Crumb[];
   folderLoading: boolean;
   onDrill: (node: ScanNode) => void;
-  onTrash: (node: ScanNode) => void;
   onGoToCrumb: (index: number) => void;
-  askAiHint: ReactNode;
   hiddenFolders: ReactNode;
   hidden: HiddenFolders | null;
 }) {
@@ -97,16 +93,17 @@ export function SimpleView({
                 <span className="cleanup-cta-icon">
                   <SparkIcon size={18} />
                 </span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#2f9e6b" }}>Cleanup</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#2f9e6b" }}>Cleanup recommendations</span>
               </div>
-              <div style={{ fontSize: 26, fontWeight: 700, marginTop: 12 }}>Free up {reclaimTotalLabel}</div>
-              <div style={{ fontSize: 12.5, color: "var(--fg-2)", marginTop: 3 }}>{suggestCount} {suggestCount === 1 ? "item" : "items"} can go to Trash →</div>
+              <div style={{ fontSize: 26, fontWeight: 700, marginTop: 12 }}>Could free up {reclaimTotalLabel}</div>
+              <div style={{ fontSize: 12.5, color: "var(--fg-2)", marginTop: 3 }}>
+                {suggestCount} {suggestCount === 1 ? "item" : "items"} recommended for review · Read Only →
+              </div>
             </button>
           ) : null}
         </div>
 
         {hiddenFolders}
-        {askAiHint}
 
         <div className="card" style={{ overflow: "hidden", padding: 0 }}>
           <div style={{ padding: "15px 20px", borderBottom: "1px solid var(--border-2)", fontSize: 14, fontWeight: 700 }}>
@@ -171,18 +168,6 @@ export function SimpleView({
                     {copiedPath === item.path ? <CheckIcon /> : <CopyIcon />}
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="row-trash-btn"
-                  title={trashTitle(item)}
-                  disabled={item.hiddenCount > 0}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onTrash(item);
-                  }}
-                >
-                  <TrashIcon />
-                </button>
                 <span style={{ color: clickable ? "var(--fg-3)" : "transparent", flex: "0 0 auto", display: "inline-flex" }}>
                   <ChevronRightIcon />
                 </span>

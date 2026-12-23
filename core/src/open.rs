@@ -32,9 +32,11 @@ pub enum Plan<'a> {
     Select(&'a Path),
 }
 
-/// What to do about a path from a scan, which may be gone by now.
+/// What to do about a path from a scan, which may be gone by now. A symlink is
+/// only shown in its folder, never followed to open what it points at.
 pub fn plan(path: &Path, action: Action) -> io::Result<Plan<'_>> {
-    match fs::metadata(path) {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Ok(Plan::Select(path)),
         Ok(metadata) => Ok(plan_for(path, metadata.is_dir(), is_executable(&metadata), action)),
         // Deleted since the scan: show the folder it was in.
         Err(error) if error.kind() == io::ErrorKind::NotFound => {

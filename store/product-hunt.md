@@ -34,16 +34,14 @@ Hi Product Hunt! We built Bytescape because our disks kept filling up and we
 could never tell where the space went.
 
 It scans a folder or a whole drive and shows the biggest things first, as a
-plain list or as a map. Then it helps you get space back:
-- Cleanup finds old build output, node_modules and tool caches, and says why
-  each one is on the list.
-- Duplicates finds files with exactly the same contents, and always keeps one.
-- Ask AI copies one message into Claude Code, Codex or Cursor, which looks at
-  the scan and tells you what is safe to delete. It is off until you press the
-  button.
+plain list or as a map. Then it helps you see what could be removed:
+- Cleanup recommendations find old build output, node_modules and tool caches,
+  and say why each one is on the list.
+- Duplicates finds files with exactly the same contents and shows which copies
+  you could review yourself.
+- Read Only: no Trash action, no delete buttons, no AI or MCP server.
 
-Everything goes to Trash, never straight to nothing. Everything runs on your
-computer: no account, no analytics.
+Everything runs on your computer: no account, no analytics.
 
 Version 2.0 is written in Rust, and the Mac download is 5 MB. It is free and
 open source (MIT). What would you want it to find next?

@@ -21,7 +21,7 @@ export interface ScanMeta {
   maxDepth: number;
   includeHidden: boolean;
   error: string | null;
-  /** The scan stopped because the drive holding scan data ran low on space. */
+  /** The scan stopped because the drive holding temporary scan data ran low on space. */
   outOfSpace: boolean;
   progress: ScanProgress;
 }
@@ -125,13 +125,13 @@ export interface CleanupSuggestion {
   id: string;
   name: string;
   path: string;
-  /** What goes to Trash: usually just `path`. */
+  /** The paths this recommendation is about: usually just `path`. */
   paths: string[];
-  /** What deleting it frees. */
+  /** What removing it would free. Bytescape never removes it. */
   size: number;
   reason: string;
   category: "cache" | "other";
-  /** Can be made again, so it is ticked from the start. */
+  /** Can be made again and was not used for a month. */
   safe: boolean;
 }
 
@@ -143,27 +143,8 @@ export interface DuplicateSet {
 export interface DuplicateFile {
   path: string;
   name: string;
-  /** What deleting it frees. */
+  /** What removing this copy would free. */
   size: number;
-}
-
-export interface TrashJob {
-  id: string;
-  scanId: string;
-  paths: string[];
-  firesAt: number;
-  status: "pending" | "committed" | "cancelled" | "failed";
-  error: string | null;
-  /** Bytes taken out of the scan once committed; null if it could not be updated. */
-  freedBytes: number | null;
-}
-
-/** What an AI app wants to move to Trash, if the user says yes. */
-export interface TrashRequest {
-  id: string;
-  bytes: number;
-  /** The biggest first. */
-  items: { path: string; name: string; kind: ScanNode["kind"]; size: number }[];
 }
 
 export type LogLevel = "info" | "scan" | "warn" | "error" | "success";
@@ -186,18 +167,4 @@ export interface HiddenFolders {
 export type AppEvent =
   | { type: "scan-update"; scan: ScanMeta }
   | { type: "scan-deleted"; scanId: string }
-  | ({ type: "log" } & LogEntry)
-  | { type: "trash-update"; job: TrashJob }
-  | { type: "trash-asked"; request: TrashRequest }
-  | { type: "trash-answered"; id: string; job: TrashJob | null };
-
-/** When the saved scan is deleted: on quit, some days after it finished, or when a new one starts. */
-export type KeepScans = "quit" | "1d" | "3d" | "7d" | "next";
-
-export interface StorageSettings {
-  scanRoot: string;
-  freeBytes: number;
-  keepScans: KeepScans;
-  /** Disk use of the saved scan. */
-  storeBytes: number;
-}
+  | ({ type: "log" } & LogEntry);

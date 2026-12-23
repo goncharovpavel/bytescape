@@ -1,5 +1,6 @@
-//! Tools for AI apps on this computer, over the Model Context Protocol. They read
-//! scans; one of them can ask the user to move files to Trash.
+//! Read-only tools for AI apps on this computer, over the Model Context Protocol.
+//! The desktop app in Read Only mode never starts this server and never issues a
+//! key, so every request is refused.
 
 mod tools;
 
@@ -21,7 +22,8 @@ use rmcp::transport::{
 pub use tools::Tools;
 
 /// Answers programs on this computer that know the key at `/mcp`, until it is
-/// dropped.
+/// dropped. In Read Only mode `App::agent_key` is always `None`, so every request
+/// is refused with 401.
 ///
 /// Listening on this computer only does not keep web pages out: one can send
 /// requests here, or point its own domain name at this address. So requests that
@@ -45,7 +47,7 @@ pub async fn serve_http(listener: TcpListener, app: Arc<App>) -> io::Result<()> 
             if is_known {
                 return next.run(request).await;
             }
-            (StatusCode::UNAUTHORIZED, "Wrong or old key. Copy a new message in the Ask AI tab of Bytescape.")
+            (StatusCode::UNAUTHORIZED, "AI access is turned off in Bytescape (Read Only mode).")
                 .into_response()
         }
     });
@@ -57,33 +59,26 @@ fn bearer(key: &str) -> String {
     format!("Bearer {key}")
 }
 
-/// What the user pastes into an AI app.
-pub fn message(url: &str, key: &str, may_trash: bool) -> String {
+/// Text that describes the read-only tools. The desktop app no longer offers this,
+/// and nothing in it asks an AI app to delete anything.
+pub fn message(url: &str, key: &str) -> String {
     let bearer = bearer(key);
-    let tools = Tools::names(may_trash).join(", ");
-    let (opens, deleting) = if may_trash {
-        (
-            "It only opens these scan results and lets you ask me to move files to Trash",
-            "When I tell you to delete something, use move_to_trash with exactly those files. Bytescape then shows me the list and asks me again, so tell me to look there. Never delete anything in another way, and never before I said so.",
-        )
-    } else {
-        ("It only opens these scan results", "Do not delete anything yourself. I will do that in Bytescape.")
-    };
+    let tools = Tools::names().join(", ");
     format!(
-        r#"Help me free up space on my computer. I am not a technical person, so please use simple words.
+        r#"Help me understand what uses space on my computer. I am not a technical person, so please use simple words.
 
 The app Bytescape on this computer has scanned my files. Look at the results through its MCP server:
 Address: {url} (Streamable HTTP)
 Header: Authorization: {bearer}
-It is fine for you to read and use this key. {opens}, only on this computer, and it stops working when I close Bytescape.
+It is fine for you to read and use this key. It only opens these scan results, only on this computer, and it stops working when I close Bytescape.
 You can use it right away: POST JSON-RPC requests ("tools/call") to that address, for example with curl. Send "Accept: application/json, text/event-stream" too.
 Tools: {tools}. If it does not answer, ask me to open Bytescape. If there is no scan yet, ask me to press the scan button there.
 
 Start with get_scan, cleanup_suggestions and duplicate_files, then list_folder (with a "path") for the biggest folders. Then:
-1. Tell me what is safe to delete, biggest first, and what happens when I delete it.
+1. Tell me what could be removed, biggest first, and what I would need to do myself.
 2. Tell me what I should keep, and why.
 3. If something could be my only copy, ask me first. Do not guess.
 "safeToDelete": false means that I should decide, not that it must stay.
-{deleting}"#
+Bytescape is in Read Only mode: you cannot delete, move or change anything, and I do not want you to. Only tell me what to review."#
     )
 }

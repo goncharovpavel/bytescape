@@ -26,6 +26,9 @@ export function TitleBar({ mode, onSetMode, theme, onToggleTheme }: TitleBarProp
   return (
     <div className="title-bar" data-tauri-drag-region>
       <div className="title-bar-name" data-tauri-drag-region>Bytescape</div>
+      <span className="pill pill-muted read-only-badge" title="Bytescape only reads your disk. It never changes, moves or deletes your files.">
+        Read Only
+      </span>
       <div className="segmented">
         <button type="button" style={segButtonStyle(mode === "simple")} onClick={() => onSetMode("simple")}>
           Simple

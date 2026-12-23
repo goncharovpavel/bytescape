@@ -24,8 +24,6 @@ pub struct Tools {
     app: Arc<App>,
 }
 
-const MOVE_TO_TRASH: &str = "move_to_trash";
-
 /// What a tool sends back: JSON as text, or why it did not work.
 type Answer = Result<String, String>;
 
@@ -81,15 +79,6 @@ struct TypesOfScan {
     limit: Option<usize>,
 }
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-struct FilesToTrash {
-    /// Scan id from list_scans. Defaults to the most recent scan.
-    scan_id: Option<String>,
-    /// Absolute paths of files or folders, exactly as the other tools give them. At most 100.
-    paths: Vec<String>,
-}
-
 fn limit(asked: Option<usize>, default: usize, most: usize) -> usize {
     asked.unwrap_or(default).clamp(1, most)
 }
@@ -100,10 +89,9 @@ impl Tools {
         Self { app }
     }
 
-    /// `with_trash`: also the one that deletes.
-    pub fn names(with_trash: bool) -> Vec<String> {
-        let names = Self::tool_router().list_all().into_iter().map(|tool| tool.name.into_owned());
-        names.filter(|name| with_trash || name != MOVE_TO_TRASH).collect()
+    /// Every tool is read-only.
+    pub fn names() -> Vec<String> {
+        Self::tool_router().list_all().into_iter().map(|tool| tool.name.into_owned()).collect()
     }
 
     /// List saved disk scans, newest first, with status, root path and total size.
@@ -226,32 +214,12 @@ impl Tools {
         .await
     }
 
-    /// Asks the user to move files or folders to Trash. Bytescape shows them the list, and nothing moves until they say yes there; this waits up to 90 seconds for that. Only for what the user already agreed to delete. Works only if the user turned on "Let AI delete files for you".
-    #[tool(annotations(destructive_hint = true, read_only_hint = false))]
-    async fn move_to_trash(&self, Parameters(asked): Parameters<FilesToTrash>) -> Answer {
-        self.answer(move |app| {
-            let job = app.ask_to_trash(&chosen(app, asked.scan_id.as_deref())?.id, &asked.paths)?;
-            Ok(json!({
-                "status": if job.error.is_some() { "failed" } else { "in Trash" },
-                "error": job.error,
-                "size": job.freed_bytes.map(human),
-                "bytes": job.freed_bytes,
-                "paths": job.paths,
-                "note": "The space is free once the user empties the Trash. Until then they can put the files back.",
-            }))
-        })
-        .await
-    }
-
     /// Runs on a thread of its own: reading a big scan takes a while.
     async fn answer(&self, find: impl FnOnce(&App) -> Result<Value, Error> + Send + 'static) -> Answer {
         let app = Arc::clone(&self.app);
         let work = tokio::task::spawn_blocking(move || {
             if app.agent_key().is_none() {
-                return Err(
-                    "AI access is turned off in Bytescape. The user can turn it on in its Ask AI tab."
-                        .to_owned(),
-                );
+                return Err("AI access is turned off in Bytescape (Read Only mode).".to_owned());
             }
             find(&app).map(|found| format!("{found:#}")).map_err(|error| error.to_string())
         });
@@ -261,7 +229,7 @@ impl Tools {
 
 #[tool_handler(
     name = "bytescape",
-    instructions = "Access to disk scans made by Bytescape. Start with list_scans or get_scan, then list_folder to drill into what uses space. scanId defaults to the latest scan. Reading changes nothing. Files are deleted only with move_to_trash, never in another way, and only if the user allowed that."
+    instructions = "Read-only access to disk scans made by Bytescape. Start with list_scans or get_scan, then list_folder to drill into what uses space. scanId defaults to the latest scan. Nothing can be deleted, moved or changed."
 )]
 impl ServerHandler for Tools {}
 

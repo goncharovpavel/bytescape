@@ -2,8 +2,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::agent_trash::TrashRequest;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ScanStatus {
@@ -45,7 +43,7 @@ pub struct ScanMeta {
     pub max_depth: u32,
     pub include_hidden: bool,
     pub error: Option<String>,
-    /// The scan stopped because the drive holding scan data ran low on space.
+    /// The scan stopped because the drive holding temporary scan data ran low on space.
     #[serde(default)]
     pub out_of_space: bool,
     pub progress: ScanProgress,
@@ -123,33 +121,6 @@ pub enum Theme {
     Dark,
 }
 
-/// When the saved scan is deleted.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum KeepScans {
-    /// The usual: names of files should not lie around.
-    #[default]
-    #[serde(rename = "quit")]
-    UntilQuit,
-    #[serde(rename = "1d")]
-    OneDay,
-    #[serde(rename = "3d")]
-    ThreeDays,
-    #[serde(rename = "7d")]
-    SevenDays,
-    #[serde(rename = "next")]
-    UntilNextScan,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StorageSettings {
-    pub scan_root: String,
-    pub free_bytes: u64,
-    pub keep_scans: KeepScans,
-    /// Disk use of the saved scan.
-    pub store_bytes: u64,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LogLevel {
@@ -160,54 +131,11 @@ pub enum LogLevel {
     Success,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum TrashStatus {
-    Pending,
-    Committed,
-    Cancelled,
-    Failed,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrashJob {
-    pub id: String,
-    pub scan_id: String,
-    pub paths: Vec<String>,
-    pub fires_at: u64,
-    pub status: TrashStatus,
-    pub error: Option<String>,
-    /// Bytes taken out of the scan once committed; `None` if it could not be updated.
-    pub freed_bytes: Option<u64>,
-}
-
 /// Pushed to the UI as things happen.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum Event {
-    ScanUpdate {
-        scan: ScanMeta,
-    },
-    ScanDeleted {
-        scan_id: String,
-    },
-    Log {
-        scan_id: String,
-        at: u64,
-        level: LogLevel,
-        message: String,
-    },
-    TrashUpdate {
-        job: TrashJob,
-    },
-    /// An AI app wants to move files to Trash, and waits for the user's answer.
-    TrashAsked {
-        request: TrashRequest,
-    },
-    /// That is over. What became of the files, or `None` if they stayed.
-    TrashAnswered {
-        id: String,
-        job: Option<TrashJob>,
-    },
+    ScanUpdate { scan: ScanMeta },
+    ScanDeleted { scan_id: String },
+    Log { scan_id: String, at: u64, level: LogLevel, message: String },
 }

@@ -91,27 +91,7 @@ fn visits_each_entry_once_with_folder_totals() {
 }
 
 #[test]
-fn trashed_paths_leave_the_scan_and_its_totals() {
-    let fixture = Fixture::new(FILES);
-    let scan = fixture.scan();
-    let before = scan.meta().progress;
-    // The second is inside the first, and must not be counted twice.
-    let gone = [fixture.path("big"), fixture.path("big/movie.mov"), fixture.path(".hidden/x")];
-    let freed = scan.remove(&gone).unwrap();
-    let after = scan.meta().progress;
-    assert_eq!(before.bytes_scanned - after.bytes_scanned, freed);
-    assert_eq!((after.files_scanned, after.dirs_scanned), (1, 1));
-    assert_consistent(&scan);
-    assert_eq!(scan.remove(&gone).unwrap(), 0, "a second time changes nothing");
-    let store = scan.store().to_owned();
-    drop(scan);
-    let opened = Scan::open(&store).unwrap();
-    assert_eq!(opened.meta().progress, after);
-    assert_consistent(&opened);
-}
-
-#[test]
-fn only_recorded_paths_may_go_to_trash() {
+fn only_recorded_paths_are_found_in_the_scan() {
     let fixture = Fixture::new(FILES);
     let scan = fixture.scan();
     let root = fixture.home().to_owned();

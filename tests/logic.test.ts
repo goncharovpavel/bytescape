@@ -4,8 +4,8 @@ import { test } from "vitest";
 import { buildTreemap } from "../src/components/Treemap";
 import { formatBytes, normalizeExtension, timeAgo } from "../src/format";
 import { rowsToShow, sizeLabel } from "../src/hidden";
-import type { ScanNode } from "../src/types";
-import { withoutPending } from "../src/usePendingTrash";
+import { shownSets, totalSize } from "../src/screens/cleanup/duplicates";
+import type { DuplicateSet, ScanNode } from "../src/types";
 
 const at = (...parts: string[]) => path.join(path.sep, ...parts);
 
@@ -34,15 +34,21 @@ test("treemap tiles fill the box, without overlap, by size", () => {
   assert.deepEqual(buildTreemap([node("empty", 0)], 0, 0, 100, 100), []);
 });
 
-test("items going to Trash come off every folder that holds them", () => {
-  const folder = { ...node("r", 100, "directory"), path: at("r"), totalChildren: 3 };
-  const children = [node("big", 60, "directory"), node("mid", 30), node("small", 10)];
-  const deep = new Map([[at("r", "big", "x"), { size: 55 }]]);
-  const shown = withoutPending(deep, folder, children);
-  assert.deepEqual([shown.node?.size, shown.node?.totalChildren, shown.children.map((item) => [item.name, item.size])], [45, 3, [["mid", 30], ["small", 10], ["big", 5]]]);
-  const direct = withoutPending(new Map([[at("r", "mid"), { size: 30 }], [at("elsewhere"), { size: 999 }]]), folder, children);
-  assert.deepEqual([direct.node?.size, direct.node?.totalChildren, direct.children.map((item) => item.name)], [70, 2, ["big", "small"]]);
-  assert.equal(withoutPending(new Map(), folder, children).children, children);
+test("duplicates keep one file and show the rest as copies", () => {
+  const set: DuplicateSet = {
+    files: ["a/film.mov", "b/film copy.mov", "c/film (2).mov"].map((name) => ({
+      path: at("r", name),
+      name: name.split("/")[1] ?? "",
+      size: 2
+    }))
+  };
+  const [oldest] = shownSets([set], new Map());
+  assert.equal(oldest?.keptPath, at("r", "a/film.mov"));
+  assert.deepEqual(oldest?.copies.map((file) => file.path), [at("r", "b/film copy.mov"), at("r", "c/film (2).mov")]);
+  assert.equal(totalSize(oldest?.copies ?? []), 4);
+  const [chosen] = shownSets([set], new Map([[oldest?.id ?? "", at("r", "c/film (2).mov")]]));
+  assert.equal(chosen?.keptPath, at("r", "c/film (2).mov"));
+  assert.equal(chosen?.copies.length, 2);
 });
 
 test("ages count calendar days", () => {

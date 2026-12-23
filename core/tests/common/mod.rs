@@ -13,7 +13,6 @@ use bytescape_core::{
     model::{Event, ScanMeta},
     scan::{Options, Scan},
     scanner,
-    settings::STORE_FOLDER,
 };
 use tempfile::TempDir;
 
@@ -62,16 +61,7 @@ impl Fixture {
         Setup {
             home: self.home().to_owned(),
             settings: self.data.path().join("settings.json"),
-            default_scan_root: self.data.path().join("tmp").join(STORE_FOLDER),
-            undo_window: Duration::from_millis(100),
-            answer_window: Duration::from_secs(20),
-            // Never the real Trash.
-            move_to_trash: |files| {
-                files.iter().try_for_each(|path| match path.is_dir() {
-                    true => fs::remove_dir_all(path).map_err(|error| error.to_string()),
-                    false => fs::remove_file(path).map_err(|error| error.to_string()),
-                })
-            },
+            session_base: self.data.path().to_owned(),
         }
     }
 
@@ -83,7 +73,7 @@ impl Fixture {
         let events = Arc::new(Mutex::new(Vec::new()));
         let heard = Arc::clone(&events);
         let app = App::new(setup, move |event| heard.lock().unwrap().push(event));
-        app.open_saved();
+        app.open_session();
         TestApp { app: Arc::new(app), events }
     }
 }

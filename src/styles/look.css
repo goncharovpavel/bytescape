@@ -8,6 +8,24 @@
 .title-bar-name {
   display: none;
 }
+.read-only-badge {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+  background: var(--surface-2);
+}
+.read-only-note {
+  max-width: 620px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  background: var(--ok-soft);
+}
 :root[data-platform="mac"] .title-bar {
   padding-left: 88px;
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bytescape: free disk space analyzer for Mac, Windows and Linux</title>
-  <meta name="description" content="See what is eating your disk, as a list or a map, and clean it up: old caches, duplicates, big files. Free and open source, for Mac, Windows and Linux.">
+  <meta name="description" content="See what is eating your disk, as a list or a map: old caches, duplicates, big files, with Read Only recommendations. Free and open source, for Mac, Windows and Linux.">
   <link rel="canonical" href="https://bytescape.flarewave.io/">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="color-scheme" content="light dark">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="Bytescape">
   <meta property="og:url" content="https://bytescape.flarewave.io/">
   <meta property="og:title" content="Bytescape: free disk space analyzer for Mac, Windows and Linux">
-  <meta property="og:description" content="See what is eating your disk, as a list or a map, and clean it up: old caches, duplicates, big files. Free and open source, for Mac, Windows and Linux.">
+  <meta property="og:description" content="See what is eating your disk, as a list or a map: old caches, duplicates, big files, with Read Only recommendations. Free and open source, for Mac, Windows and Linux.">
   <meta property="og:image" content="https://bytescape.flarewave.io/img/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -56,7 +56,7 @@
    "@id": "https://bytescape.flarewave.io/#app",
    "name": "Bytescape",
    "url": "https://bytescape.flarewave.io/",
-   "description": "See what is eating your disk, as a list or a map, and clean it up: old caches, duplicates, big files. Free and open source, for Mac, Windows and Linux.",
+   "description": "See what is eating your disk, as a list or a map: old caches, duplicates, big files, with Read Only recommendations. Free and open source, for Mac, Windows and Linux.",
    "applicationCategory": "UtilitiesApplication",
    "applicationSubCategory": "Disk space analyzer",
    "operatingSystem": "macOS (Apple Silicon), Windows 10, Windows 11, Linux",
@@ -78,10 +78,11 @@
    ],
    "featureList": [
     "Biggest folders first, as a list or a treemap",
-    "Cleanup suggestions for caches, build output and node_modules",
+    "Read Only: never changes, moves or deletes files",
+    "Cleanup recommendations for caches, build output and node_modules",
     "Duplicate files, compared by contents",
     "Breakdown by file type",
-    "Optional help from AI apps through a local MCP server",
+    "No AI, no MCP server and no network access",
     "Everything runs on your own computer"
    ],
    "author": {
@@ -97,7 +98,7 @@
   {
    "@type": "VideoObject",
    "name": "Bytescape in one minute",
-   "description": "Scan a disk, see the biggest folders as a list and as a map, clean up, find duplicates and ask an AI app what is safe to delete.",
+   "description": "Scan a disk, see the biggest folders as a list and as a map, review cleanup recommendations and find duplicates, all in Read Only mode.",
    "thumbnailUrl": "https://bytescape.flarewave.io/img/video-poster.webp",
    "contentUrl": "https://bytescape.flarewave.io/video/bytescape-2.0.mp4",
    "uploadDate": "2026-12-22T23:00:00+01:00",
@@ -128,7 +129,7 @@
      "name": "Is it safe to use?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Scanning only reads. Bytescape deletes nothing by itself: you choose the files, and they go to the Trash or Recycle Bin, so you can put them back. The source code is public. The Mac app is signed and notarized by Apple."
+      "text": "Scanning only reads. Bytescape runs in Read Only mode: it deletes nothing and changes nothing, and there is no move-to-Trash action. Review recommendations and remove anything yourself in your file manager if you choose to. The source code is public. The Mac app is signed and notarized by Apple."
      }
     },
     {
@@ -160,7 +161,7 @@
      "name": "Can AI delete my files?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Only if you turn that on, and only after you say yes. It is off by default. When an AI app wants to delete something, Bytescape shows you the list with sizes and asks, every time. Files go to Trash. AI can make mistakes, so check each one."
+      "text": "No. AI/MCP is disabled in this Read Only build: no agent server is started, no key is issued and there is no AI tab. Bytescape never deletes files."
      }
     },
     {
@@ -240,12 +241,12 @@
         </div>
 
         <figure class="hero-shot">
-          <video class="hero-video" src="video/bytescape-2.0.mp4" poster="img/video-poster.webp" width="1920" height="1080" autoplay muted loop playsinline aria-label="Bytescape tour: scan a disk, see the biggest folders as a list and as a map, clean up, find duplicates and ask your AI app what is safe to delete"></video>
+          <video class="hero-video" src="video/bytescape-2.0.mp4" poster="img/video-poster.webp" width="1920" height="1080" autoplay muted loop playsinline aria-label="Bytescape tour: scan a disk, see the biggest folders as a list and as a map, review cleanup recommendations and find duplicates in Read Only mode"></video>
           <picture class="hero-still">
             <source media="(prefers-color-scheme: dark)" srcset="img/analyze-dark.webp">
             <img class="shot" src="img/analyze-light.webp" width="1760" height="1147" alt="Bytescape showing a 412 GB home folder as a treemap, with Movies, Library and Projects as the largest folders">
           </picture>
-          <figcaption>One minute with Bytescape: the biggest folders as a list or a map, cleanup, duplicates, and your AI app's opinion.</figcaption>
+          <figcaption>One minute with Bytescape: the biggest folders as a list or a map, cleanup recommendations and duplicates. Read Only: nothing is deleted.</figcaption>
         </figure>
       </div>
     </section>
@@ -270,24 +271,24 @@
           <dd>About two million files take a minute. Sizes are space on disk, the way Finder and <code>du</code> count it, and a scan of <code>/</code> on a Mac counts firmlinked folders once.</dd>
         </div>
         <div>
-          <dt>Cleanup you can check</dt>
-          <dd>Old build output, node_modules and tool caches, each with the reason it is on the list. Only what can be made again and was not used for a month is ticked. Files go to Trash, with undo.</dd>
+          <dt>Read Only cleanup recommendations</dt>
+          <dd>Old build output, node_modules and tool caches, each with the reason it is on the list. Only what can be made again and was not used for a month is marked as rebuildable. Bytescape recommends; it never selects, moves or deletes anything.</dd>
         </div>
         <div>
           <dt>Files you have twice</dt>
-          <dd>Finds files with exactly the same contents, whatever they are called. You choose which one stays, and one always does.</dd>
+          <dd>Finds files with exactly the same contents, whatever they are called. You choose which one would stay; the others are shown as copies to review yourself.</dd>
         </div>
         <div>
           <dt>Every file of a kind</dt>
           <dd>Break the scan down by type to find every video, disk image or archive, wherever it is.</dd>
         </div>
         <div>
-          <dt>Ask your AI</dt>
-          <dd>Copy one message into Claude Code, Codex or Cursor, and it tells you what looks safe to delete. If you allow it, it can also move files to Trash for you: Bytescape shows you the list and asks, every time. Off until you press the button. AI can make mistakes, so check before you delete.</dd>
+          <dt>No AI, no network</dt>
+          <dd>This build has no AI tab and starts no local MCP server. It never issues an agent key and has no Trash action, delete button or shortcut.</dd>
         </div>
         <div>
           <dt>Stays on your machine</dt>
-          <dd>Scanning is read-only and nothing about your files leaves your computer, unless you let an AI app of yours read a scan. Scan data is deleted when you close the app, or later if you choose.</dd>
+          <dd>Scanning is read-only and nothing about your files leaves your computer. Scan data is kept only in a private temporary folder for the current session and is removed when you close the app.</dd>
         </div>
       </dl>
     </section>
@@ -347,7 +348,7 @@
         </details>
         <details>
           <summary>Is it safe to use?</summary>
-          <p>Scanning only reads. Bytescape deletes nothing by itself: you choose the files, and they go to the Trash or Recycle Bin, so you can put them back. The source code is public. The Mac app is signed and notarized by Apple.</p>
+          <p>Scanning only reads. Bytescape runs in Read Only mode: it deletes nothing and changes nothing, and there is no move-to-Trash action. Review recommendations and remove anything yourself in your file manager if you choose to. The source code is public. The Mac app is signed and notarized by Apple.</p>
         </details>
         <details>
           <summary>Why does Windows warn me when I open it?</summary>
@@ -359,11 +360,11 @@
         </details>
         <details>
           <summary>Does Bytescape send my data anywhere?</summary>
-          <p>No. It has no analytics and does not contact any server. More in the <a href="privacy">privacy policy</a>.</p>
+          <p>No. It has no analytics, no AI/MCP server and does not contact any server. More in the <a href="privacy">privacy policy</a>.</p>
         </details>
         <details>
           <summary>Can AI delete my files?</summary>
-          <p>Only if you turn that on, and only after you say yes. It is off by default. When an AI app wants to delete something, Bytescape shows you the list with sizes and asks, every time. Files go to Trash. AI can make mistakes, so check each one.</p>
+          <p>No. AI/MCP is disabled in this Read Only build: no agent server is started, no key is issued and there is no AI tab. Bytescape never deletes files.</p>
         </details>
         <details>
           <summary>Why are some folders on my Mac hidden from it?</summary>

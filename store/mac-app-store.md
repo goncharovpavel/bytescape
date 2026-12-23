@@ -27,7 +27,7 @@ Connect's; counts are in brackets.
 ## Promotional text (170)
 
 See your disk as a map of what takes the space. Find the biggest folders, old
-caches and leftover build output, and move them to Trash in a click. [146]
+caches and leftover build output, in Read Only mode. [135]
 
 ## Description (4000)
 
@@ -41,12 +41,11 @@ selected folder's size, item count and its largest contents. Prefer a list?
 Simple mode shows the biggest folders first, with buttons to open them, show
 them in Finder or copy their full path.
 
-Cleanup suggestions
+Cleanup recommendations
 Bytescape points out old node_modules folders, git-ignored build output and the
 caches of Xcode, Gradle, npm, Homebrew and pip. Duplicate files, old archives
-and logs are listed too. You review every suggestion before anything moves to
-Trash, and Move to Trash has a 6 second undo. The map and totals update the
-moment you click.
+and logs are listed too. Bytescape is permanently Read Only: it shows what you
+could remove yourself and never selects, moves or deletes anything.
 
 Every file of a kind
 Break a scan down by file type to find every video, disk image or archive,
@@ -57,14 +56,14 @@ About two million files take a minute. Sizes are space on disk, the way Finder
 counts it, so sparse disk images and compressed files show what they really
 cost.
 
-For AI tools
-Turn on the read-only MCP endpoint and your coding agent can ask what is using
-your space. It is off by default and only answers on your Mac.
+Read Only, no AI
+This build has no Trash action, no delete button or shortcut, and no AI tab.
+It does not start a local MCP server, issue an agent key, or contact the network.
 
 Private
 Everything runs on your Mac. Scanning only reads, nothing about your files
-leaves your computer, and saved scan data is deleted a day after the scan, or
-sooner if you choose.
+leaves your computer, and scan data is kept only in a private temporary folder
+for the current session and removed when you quit.
 
 Free and open source under the MIT license.
 
@@ -79,17 +78,16 @@ First release on the Mac App Store.
 ## App Privacy
 
 - **Data collection**: Data Not Collected. The app has no analytics, no
-  accounts and no network calls to us; its only server listens on 127.0.0.1
-  for its own window and its read-only MCP endpoint (off by default, local
-  only). Crash reports stay on the Mac.
+  accounts, no network calls and no AI/MCP server. Crash reports stay on the
+  Mac.
 
 ## Review notes
 
 Bytescape is a disk space analyzer. To test: open the app, choose Scan a
 folder, pick any folder (for example Downloads) in the panel that opens, and
-the map appears within seconds. Cleanup shows suggestions for that folder;
-nothing is moved to Trash without a click, and every move can be undone for 6
-seconds. No account or sign-in is needed.
+the map appears within seconds. Cleanup shows Read Only recommendations for
+that folder; the app never moves, changes or deletes files. No account or
+sign-in is needed.
 
 ## Screenshots
 

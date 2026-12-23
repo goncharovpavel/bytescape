@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { HiddenFolders, StartPlace, ScanError, ScanMeta, ScanNode, TrashJob } from "../types";
+import type { HiddenFolders, StartPlace, ScanError, ScanMeta, ScanNode } from "../types";
 import * as api from "../api";
 import { Breadcrumb, type Crumb } from "../components/Breadcrumb";
-import { FolderIcon, ItemsIcon, RescanIcon, SpinnerIcon, TotalIcon, TrashIcon, TypesIcon, WarnIcon } from "../components/icons";
+import { FolderIcon, ItemsIcon, RescanIcon, SpinnerIcon, TotalIcon, TypesIcon, WarnIcon } from "../components/icons";
 import { Treemap } from "../components/Treemap";
 import { formatBytes } from "../format";
 import type { Mode } from "../theme";
-import { usePendingTrash } from "../usePendingTrash";
 import { DetailPanel } from "./analyze/DetailPanel";
 import { SimpleView } from "./analyze/SimpleView";
 import { StartScreen } from "./analyze/StartScreen";
@@ -25,8 +24,6 @@ interface AnalyzeScreenProps {
   onCancelScan: () => Promise<void>;
   onGoCleanup: () => void;
   onOpenTypes: () => void;
-  trashEvent: TrashJob | null;
-  askAiHint: ReactNode;
   hiddenFolders: ReactNode;
   hidden: HiddenFolders | null;
 }
@@ -42,8 +39,6 @@ export function AnalyzeScreen({
   onCancelScan,
   onGoCleanup,
   onOpenTypes,
-  trashEvent,
-  askAiHint,
   hiddenFolders,
   hidden
 }: AnalyzeScreenProps) {
@@ -68,8 +63,6 @@ export function AnalyzeScreen({
   const [node, setNode] = useState<ScanNode | null>(null);
   const [errors, setErrors] = useState<ScanError[]>([]);
   const [folderLoading, setFolderLoading] = useState(false);
-  const [reloadTick, setReloadTick] = useState(0);
-  const pendingTrash = usePendingTrash(scan?.id, trashEvent, () => setReloadTick((tick) => tick + 1));
   const treemapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -96,7 +89,6 @@ export function AnalyzeScreen({
           setNode(payload.node);
           setChildren(payload.children);
           setErrors(payload.errors);
-          pendingTrash.forgetApplied();
         })
         .catch((error: Error) => {
           if (!cancelled) console.error("Folder load failed:", error.message);
@@ -109,7 +101,7 @@ export function AnalyzeScreen({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [scan?.id, scan?.status, scan?.progress.entriesScanned, currentPath, reloadTick]);
+  }, [scan?.id, scan?.status, scan?.progress.entriesScanned, currentPath]);
 
   const drill = (child: ScanNode) => {
     if (child.kind !== "directory") return;
@@ -156,10 +148,8 @@ export function AnalyzeScreen({
     </button>
   );
 
-  const { toast } = pendingTrash;
-  const { node: shownNode, children: shownChildren } = pendingTrash.applyTo(node, children);
-  const totalLabel = formatBytes(Math.max(0, (scan?.progress.bytesScanned || 0) - pendingTrash.bytesStillInTotal));
-  const largest = shownChildren.find((item) => item.kind === "directory") || shownChildren[0] || null;
+  const totalLabel = formatBytes(Math.max(0, scan?.progress.bytesScanned || 0));
+  const largest = children.find((item) => item.kind === "directory") || children[0] || null;
 
   if (!scan) {
     return (
@@ -237,11 +227,9 @@ export function AnalyzeScreen({
           <span className="pill pill-accent">
             <TotalIcon /> {totalLabel} total
           </span>
-          {pendingTrash.movedBytes > 0 ? (
-            <span className="pill pill-ok" title="Moved to Trash from this scan. Empty Trash to free the space on disk.">
-              <TrashIcon /> −{formatBytes(pendingTrash.movedBytes)} moved to Trash
-            </span>
-          ) : null}
+          <span className="pill pill-muted" title="Bytescape only reads your files. Nothing is moved or deleted.">
+            Read Only
+          </span>
           {largest ? (
             <span className="pill pill-muted">
               Largest · <b style={{ marginLeft: 5, color: "var(--fg)" }}>{largest.name}</b>
@@ -273,23 +261,21 @@ export function AnalyzeScreen({
             <Breadcrumb stack={stack} onGoTo={goToCrumb} />
             <div className="treemap-frame">
               <div className="treemap-frame-inner">
-                <Treemap nodes={shownChildren} refEl={treemapRef} onSelect={drill} emptyText="No scan loaded" />
+                <Treemap nodes={children} refEl={treemapRef} onSelect={drill} emptyText="No scan loaded" />
               </div>
             </div>
           </div>
 
           <DetailPanel
             scanId={scan.id}
-            node={shownNode}
-            folderItems={shownChildren}
+            node={node}
+            folderItems={children}
             errors={errors}
             totalErrors={scan.progress.errors || 0}
             reclaimTotalLabel={reclaimTotalLabel}
             suggestCount={suggestCount}
             onDrill={drill}
-            onTrash={pendingTrash.trash}
             onGoCleanup={onGoCleanup}
-            askAiHint={askAiHint}
             hiddenFolders={hiddenFolders}
             hidden={hidden}
           />
@@ -297,41 +283,19 @@ export function AnalyzeScreen({
       ) : (
         <SimpleView
           scanId={scan.id}
-          node={shownNode}
-          folderItems={shownChildren}
+          node={node}
+          folderItems={children}
           reclaimTotalLabel={reclaimTotalLabel}
           suggestCount={suggestCount}
           onGoCleanup={onGoCleanup}
           stack={stack}
           folderLoading={folderLoading}
           onDrill={drill}
-          onTrash={pendingTrash.trash}
           onGoToCrumb={goToCrumb}
-          askAiHint={askAiHint}
           hiddenFolders={hiddenFolders}
           hidden={hidden}
         />
       )}
-
-      {toast ? (
-        <div className="trash-toast">
-          <TrashIcon />
-          {toast.committed ? (
-            <span className="trash-toast-text">
-              <b>{toast.name}</b> is in Trash · empty it to free the space
-            </span>
-          ) : (
-            <>
-              <span className="trash-toast-text">
-                Moved <b>{toast.name}</b> to Trash · {formatBytes(toast.size)}
-              </span>
-              <button type="button" className="trash-toast-undo" onClick={pendingTrash.undo}>
-                Undo
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

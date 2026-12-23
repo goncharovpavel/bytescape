@@ -20,7 +20,7 @@ use crate::{
     entries::{Block, EntriesFile, EntryRecord},
     error::{Error, Result},
     model::{self, NodeKind, ScanError, ScanMeta, ScanNode, ScanProgress, ScanStatus},
-    paths::display,
+    paths::{create_private_dir, display},
     tree::{FolderId, Tree},
 };
 
@@ -86,7 +86,7 @@ impl Scan {
     pub fn create(scan_root: &Path, target: PathBuf, options: Options) -> Result<Self> {
         let id = Uuid::new_v4().to_string();
         let store = scan_root.join(&id);
-        fs::create_dir(&store)?;
+        create_private_dir(&store)?;
         let modified_ms = fs::metadata(&target)?.modified().map_or(0.0, crate::disk::milliseconds);
         let meta = ScanMeta {
             id,
@@ -189,7 +189,7 @@ impl Scan {
         let mut state = self.state_mut();
         let State { meta, tree, errors } = &mut *state;
         if !tree.is_attached(id) {
-            return Ok(Vec::new()); // went to Trash meanwhile
+            return Ok(Vec::new()); // no longer part of the scan
         }
         let mut found = Vec::new();
         let (mut files, mut bytes) = (0, 0);
@@ -383,7 +383,7 @@ impl Scan {
     }
 
     /// The paths that this scan did not record. The scanned folder itself is one:
-    /// it may be looked at, but never sent to Trash.
+    /// it may be looked at, but is never an item inside the scan.
     pub fn missing(&self, paths: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
         let state = self.state();
         let mut missing = Vec::new();
@@ -399,76 +399,6 @@ impl Scan {
         // Paths without a parent, such as "/", are in no group.
         missing.extend(paths.iter().filter(|path| path.file_name().is_none()).cloned());
         Ok(missing)
-    }
-
-    /// Takes paths that went to Trash out of the scan, and their size off every
-    /// folder above them. Returns that size.
-    pub fn remove(&self, paths: &[PathBuf]) -> io::Result<u64> {
-        let mut state = self.state_mut();
-        let State { meta, tree, .. } = &mut *state;
-        let mut freed = 0;
-        for (parent, gone) in by_parent(paths) {
-            let Some(id) = tree.find(parent) else { continue };
-            let Some(at) = tree.get(id).entries_at else { continue };
-            let block = self.entries.read(at)?;
-            let (removed, kept): (Vec<_>, Vec<_>) =
-                block.entries()?.into_iter().partition(|entry| gone.contains(OsStr::new(entry.name)));
-            if removed.is_empty() {
-                continue;
-            }
-            let entries_at = self.entries.append(&kept)?;
-            let mut lost_hidden = 0;
-            let mut lost = ScanProgress { entries_scanned: removed.len() as u64, ..ScanProgress::default() };
-            for entry in &removed {
-                match tree.child(id, entry.name).filter(|_| entry.kind == NodeKind::Directory) {
-                    Some(child) => {
-                        lost.bytes_scanned += tree.get(child).size;
-                        lost.errors += tree.get(child).errors;
-                        lost_hidden += tree.get(child).hidden;
-                        for folder in tree.downwards(child) {
-                            lost.dirs_scanned += 1;
-                            lost.entries_scanned += tree.get(folder).entries;
-                        }
-                        lost.files_scanned += self.count_files(tree, child)?;
-                        tree.detach(child);
-                    }
-                    None => {
-                        lost.bytes_scanned += entry.size;
-                        lost.files_scanned += u64::from(entry.kind == NodeKind::File);
-                    }
-                }
-            }
-            let folder = tree.get_mut(id);
-            (folder.entries_at, folder.entries) = (Some(entries_at), kept.len() as u64);
-            tree.update_upwards(id, |folder| {
-                folder.size -= lost.bytes_scanned;
-                folder.errors -= lost.errors;
-                folder.hidden -= lost_hidden;
-            });
-            let progress = &mut meta.progress;
-            progress.entries_scanned -= lost.entries_scanned;
-            progress.dirs_scanned -= lost.dirs_scanned;
-            progress.files_scanned -= lost.files_scanned;
-            progress.bytes_scanned -= lost.bytes_scanned;
-            progress.errors -= lost.errors;
-            freed += lost.bytes_scanned;
-        }
-        let is_running = meta.status == ScanStatus::Running;
-        drop(state);
-        if !is_running {
-            self.save_contents()?;
-            self.save_meta()?;
-        }
-        Ok(freed)
-    }
-
-    fn count_files(&self, tree: &Tree, id: FolderId) -> io::Result<u64> {
-        let mut files = 0;
-        for at in tree.downwards(id).filter_map(|folder| tree.get(folder).entries_at) {
-            files +=
-                self.entries.read(at)?.entries()?.iter().filter(|entry| entry.kind == NodeKind::File).count();
-        }
-        Ok(files as u64)
     }
 
     // ===== Saving it =====
@@ -544,24 +474,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_folder_trashed_before_it_was_listed_adds_nothing() {
-        let data = tempfile::tempdir().unwrap();
-        let target = tempfile::tempdir().unwrap();
-        let scan = Scan::create(data.path(), target.path().to_owned(), Options::default()).unwrap();
-        let entry = |name, kind| EntryRecord { kind, size: 10, modified_ms: 1.0, name };
-        let list = |id, entries: &[EntryRecord<'_>]| {
-            scan.record(id, Listing { entries, errors: Vec::new(), is_hidden: false })
-        };
-        let found = list(Tree::ROOT, &[entry("folder", NodeKind::Directory)]).unwrap();
-        scan.remove(&[target.path().join("folder")]).unwrap();
-        let before = scan.meta().progress;
-        assert_eq!(before.entries_scanned, 1);
-        let inside = [entry("file", NodeKind::File), entry("deeper", NodeKind::Directory)];
-        assert_eq!(list(found[0].0, &inside).unwrap(), []);
-        assert_eq!(scan.meta().progress, before);
-    }
-
-    #[test]
     fn protected_folders_are_marked_and_counted_above() {
         let data = tempfile::tempdir().unwrap();
         let target = tempfile::tempdir().unwrap();
@@ -589,9 +501,5 @@ mod tests {
             of(&root.join("Library")),
             [("Caches".to_owned(), false, 0), ("Mail".to_owned(), true, 0)]
         );
-
-        scan.remove(&[root.join("Library/Mail")]).unwrap();
-        assert_eq!(scan.hidden_folders(), Vec::<PathBuf>::new());
-        assert_eq!(of(&root)[0], ("Library".to_owned(), false, 0));
     }
 }

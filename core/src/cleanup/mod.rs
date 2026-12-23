@@ -1,7 +1,8 @@
-//! What could go to Trash, and which files are there more than once. It errs towards missing things rather than offering
-//! something that cannot be made again. Only `safe` suggestions (build output and
-//! known caches, unused for a month) are ticked for the user; the rest is there to
-//! look through.
+//! What could be removed, and which files are there more than once. Read only:
+//! this only looks at the scan and the files, and never changes them. It errs
+//! towards missing things rather than offering something that cannot be made
+//! again. `safe` marks what can be made again and was unused for a month; the rest
+//! is there to look through.
 
 mod duplicates;
 mod freed;
@@ -153,13 +154,13 @@ pub struct Suggestion {
     pub id: String,
     pub name: String,
     pub path: String,
-    /// What goes to Trash.
+    /// The paths this suggestion is about.
     pub paths: Vec<String>,
-    /// What deleting it frees, which can be less than it seems to take.
+    /// What removing it would free, which can be less than it seems to take.
     pub size: u64,
     pub reason: String,
     pub category: SuggestionKind,
-    /// Can be made again, so it is ticked from the start.
+    /// Can be made again and was not used for a month.
     pub safe: bool,
 }
 
@@ -228,8 +229,8 @@ pub fn suggest(scan: &Scan, home: &Path) -> io::Result<Vec<Suggestion>> {
     }));
     suggestions.extend(old_logs(&logs));
 
-    // The scan may be older than some deletions.
-    suggestions.retain(|found| Path::new(&found.path).exists());
+    // The scan may be older than some deletions. A symlink is not followed.
+    suggestions.retain(|found| std::fs::symlink_metadata(Path::new(&found.path)).is_ok());
     let largest_first = |found: &mut Vec<Suggestion>| {
         found.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.path.cmp(&b.path)));
     };

@@ -1,34 +1,19 @@
-//! Choices that outlive the app.
+//! Choices that outlive the app. Only the theme is kept; every path saved by an
+//! older version is ignored, so a settings file can never point the app at a
+//! folder to change or delete.
 
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-};
+use std::{fs, io, path::Path};
 
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 
-use crate::{
-    model::{KeepScans, Theme},
-    scan::replace_file,
-};
-
-/// The folder scans are saved in, inside whatever place the user picks.
-pub const STORE_FOLDER: &str = "disk-space-visualizer-scans";
+use crate::{model::Theme, scan::replace_file};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
-    /// `None`: the system's temporary folder.
-    #[serde(deserialize_with = "or_default")]
-    pub scan_root: Option<PathBuf>,
-    #[serde(deserialize_with = "or_default")]
-    pub keep_scans: KeepScans,
     /// `None`: as the system looks.
     #[serde(deserialize_with = "or_default")]
     pub theme: Option<Theme>,
-    /// Places moved away from, whose data is not all deleted yet.
-    #[serde(deserialize_with = "or_default")]
-    pub old_scan_roots: Vec<PathBuf>,
 }
 
 /// One value that makes no sense should not cost the user the others.
@@ -38,19 +23,26 @@ fn or_default<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(input: D
 }
 
 impl Settings {
-    /// The saved settings, or the defaults where there are none.
+    /// The saved settings, or the defaults where there are none. Unknown fields,
+    /// such as the old `scanRoot` and `oldScanRoots`, are dropped on reading.
     pub fn load(path: &Path) -> Self {
         let saved = fs::read(path).ok().and_then(|text| serde_json::from_slice(&text).ok());
-        let mut settings: Self = saved.unwrap_or_default();
-        settings.scan_root = settings.scan_root.filter(|root| root.is_absolute());
-        // Scan data in these gets deleted: accept only folders this app names.
-        settings.old_scan_roots.retain(|root| root.is_absolute() && root.ends_with(STORE_FOLDER));
-        settings
+        saved.unwrap_or_default()
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder)?;
+            match fs::symlink_metadata(folder) {
+                Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {}
+                Ok(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "settings folder is not a real folder",
+                    ));
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => fs::create_dir(folder)?,
+                Err(error) => return Err(error),
+            }
         }
         replace_file(path, &serde_json::to_vec_pretty(self)?)
     }
@@ -65,12 +57,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("new/settings.json");
         assert_eq!(Settings::load(&path), Settings::default());
-        let settings = Settings {
-            scan_root: Some(folder.path().to_owned()),
-            keep_scans: KeepScans::OneDay,
-            theme: Some(Theme::Dark),
-            old_scan_roots: vec![folder.path().join(STORE_FOLDER)],
-        };
+        let settings = Settings { theme: Some(Theme::Dark) };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path), settings);
     }
@@ -79,13 +66,35 @@ mod tests {
     fn a_bad_value_does_not_cost_the_others() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
-        fs::write(
-            &path,
-            r#"{"scanRoot": null, "keepScans": 9, "theme": "pink", "new": 1, "oldScanRoots": ["x", "/", "/tmp/other"]}"#,
-        )
-        .unwrap();
+        fs::write(&path, r#"{"theme": "pink", "new": 1}"#).unwrap();
         assert_eq!(Settings::load(&path), Settings::default());
         fs::write(&path, "{").unwrap();
         assert_eq!(Settings::load(&path), Settings::default());
+    }
+
+    #[test]
+    fn old_storage_paths_are_never_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        fs::write(
+            &path,
+            r#"{"scanRoot": "/", "keepScans": "1d", "oldScanRoots": ["/tmp/disk-space-visualizer-scans"], "theme": "dark"}"#,
+        )
+        .unwrap();
+        assert_eq!(Settings::load(&path), Settings { theme: Some(Theme::Dark) });
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_settings_folder_is_not_written_through() {
+        use std::os::unix::fs::symlink;
+        let folder = tempfile::tempdir().unwrap();
+        let real = folder.path().join("real");
+        let linked = folder.path().join("linked");
+        fs::create_dir(&real).unwrap();
+        symlink(&real, &linked).unwrap();
+        let path = linked.join("settings.json");
+        assert!(Settings { theme: Some(Theme::Dark) }.save(&path).is_err());
+        assert!(!real.join("settings.json").exists());
     }
 }

@@ -61,6 +61,9 @@ export function StartScreen({ places, starting, error, onStart, hiddenFolders }:
       <p>
         {!places ? "Looking for your disks…" : place?.kind === "disk" ? "Pick the disk to look into." : "Start with your home folder. It holds your files, and usually most of the space."}
       </p>
+      <p className="read-only-note">
+        Read Only: Bytescape only reads your disk. It never changes, moves or deletes your files, and it does not use AI or the network.
+      </p>
       <div className={`start-places ${places && places.length > 1 ? "several" : ""}`} role="radiogroup" aria-label="Where to start">
         {places ? null : <div className="start-place-loading" />}
         {places?.map((item) => (

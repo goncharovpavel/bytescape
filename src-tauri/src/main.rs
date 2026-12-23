@@ -1,31 +1,24 @@
-//! The desktop app: a window around `bytescape-core`.
+//! The desktop app: a window around `bytescape-core`. Read Only: it never starts
+//! an AI server, and no command moves files to Trash.
 
 // No console window next to the app on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod agent_server;
 mod commands;
 #[cfg(windows)]
 mod splash;
 mod tray;
 mod window;
 
-use std::{sync::Arc, thread, time::Duration};
+use std::sync::Arc;
 
-use bytescape_core::{
-    app::{App, Setup},
-    model::Event,
-};
+use bytescape_core::app::{App, Setup};
 use log::LevelFilter;
 use tauri::{Emitter, Manager, RunEvent, Wry, plugin::TauriPlugin};
-use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
-
-use agent_server::AgentServer;
+use tauri_plugin_log::{Target, TargetKind};
 
 /// The event the window listens to; see `Event` in the core for what it carries.
 const EVENT: &str = "bytescape";
-const CLEAN_UP_EVERY: Duration = Duration::from_secs(60 * 60);
-const MAX_LOG_BYTES: u128 = 1024 * 1024;
 
 fn main() {
     let Some(setup) = Setup::of_this_user() else {
@@ -52,24 +45,12 @@ fn run(setup: Setup) {
             let handle = tauri.handle().clone();
             // Fails only when there is no window left to hear it.
             let app = Arc::new(App::new(setup, move |event| {
-                // The user has to see it, wherever they are.
-                if matches!(event, Event::TrashAsked { .. }) {
-                    window::show(&handle);
-                }
                 drop(handle.emit(EVENT, event));
             }));
-            tauri.manage(AgentServer::new(Arc::clone(&app)));
             tauri.manage(Arc::clone(&app));
+            app.open_session();
             window::open(tauri.handle(), app.theme())?;
             tray::install(tauri.handle())?;
-            // Not here: the window would stay empty until it is done.
-            thread::spawn(move || {
-                app.open_saved();
-                loop {
-                    thread::sleep(CLEAN_UP_EVERY);
-                    app.clean_up();
-                }
-            });
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -81,17 +62,10 @@ fn run(setup: Setup) {
         });
 }
 
-/// One small file for problems, in the temporary folder. It starts over when it
-/// is full, so it never needs cleaning.
+/// Warnings only, to stderr. Read Only writes no log file of its own.
 fn log_file() -> TauriPlugin<Wry> {
-    let folder = std::env::temp_dir().join("bytescape-logs");
     tauri_plugin_log::Builder::new()
         .level(LevelFilter::Warn)
-        .max_file_size(MAX_LOG_BYTES)
-        .rotation_strategy(RotationStrategy::KeepOne)
-        .targets([
-            Target::new(TargetKind::Stderr),
-            Target::new(TargetKind::Folder { path: folder, file_name: Some("bytescape".to_owned()) }),
-        ])
+        .targets([Target::new(TargetKind::Stderr)])
         .build()
 }

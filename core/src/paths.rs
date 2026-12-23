@@ -1,7 +1,22 @@
 use std::{
     collections::HashSet,
+    fs, io,
     path::{Component, Path, PathBuf},
 };
+
+/// Makes a new folder only this user may look into. Never changes an existing
+/// folder, and never follows a symlink: it fails if anything is already there.
+pub fn create_private_dir(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(path)
+    }
+    #[cfg(not(unix))]
+    {
+        fs::create_dir(path)
+    }
+}
 
 /// The folder someone typed, as an absolute path. Relative paths start at home:
 /// where the app was launched from means nothing to them.

@@ -15,8 +15,3 @@ export function rowsToShow(items: ScanNode[], count: number): { rows: ScanNode[]
 export function sizeLabel(item: ScanNode): string {
   return item.size === 0 && item.hiddenCount > 0 ? "Size unknown" : formatBytes(item.size);
 }
-
-/** Why it can't go to Trash, if so: nobody should delete what they can't see. */
-export function trashTitle(item: ScanNode): string {
-  return item.hiddenCount > 0 ? "macOS hides some of what is inside, so it can't go to Trash from here" : `Move ${item.name} to Trash`;
-}

@@ -17,7 +17,7 @@
 
 # Bytescape
 
-See what is eating your disk. Bytescape scans a folder or a whole drive, draws it as a treemap, and lets you send the big stuff to Trash without leaving the app.
+See what is eating your disk. Bytescape scans a folder or a whole drive and draws it as a treemap. This build is permanently **Read Only**: it shows what takes space, what could be cleaned up and which files are duplicates, but it never changes, moves or deletes your files.
 
 [Watch the one minute tour](https://bytescape.flarewave.io/video/bytescape-2.0.mp4)
 
@@ -25,19 +25,19 @@ See what is eating your disk. Bytescape scans a folder or a whole drive, draws i
 
 - **Treemap and simple view.** Drill into any folder; sizes update live while the scan runs.
 - **Fast scans, honest sizes.** Folders are read on several threads; about two million files take a minute. Sizes are space on disk, and on macOS a scan of `/` counts firmlinked folders once.
-- **Cleanup suggestions.** Old node_modules, git-ignored build output, tool caches (Xcode, Gradle, npm, Yarn, Homebrew, CocoaPods, pip and more), old archives and logs. Only what can be made again and was not used for a month is ticked. Sizes count the space you really get back: files that share their space, as package managers and macOS copies do, are not promised twice. Move to Trash has a 6 second undo.
-- **Duplicates.** Files with exactly the same contents, whatever they are called, compared byte for byte. You choose which one stays, and one always does. Files in git projects, apps and photo libraries are left alone. On Windows other built-in disks count too, but there only photos, videos, music, documents and archives, and never in folders of programs, games or projects.
+- **Cleanup recommendations.** Old node_modules, git-ignored build output, tool caches (Xcode, Gradle, npm, Yarn, Homebrew, CocoaPods, pip and more), old archives and logs. Each has a reason and shows what removing it would free: files that share their space, as package managers and macOS copies do, are not promised twice. These are recommendations only; Bytescape does not select, move or delete anything.
+- **Duplicates.** Files with exactly the same contents, whatever they are called, compared byte for byte. You choose which one would stay, and the rest are shown as copies to review yourself. Files in git projects, apps and photo libraries are left alone. On Windows other built-in disks count too, but there only photos, videos, music, documents and archives, and never in folders of programs, games or projects.
 - **Breakdown by file type.** Find every video, disk image or archive across the scan.
-- **Ask AI.** Copy one message into Claude Code, Codex or Cursor, and it looks at your scan and tells you what is safe to delete. If you allow it, it can also move files to Trash for you: Bytescape shows you the list and asks, every time. Off by default. It sees names, sizes and dates, never what is inside your files. Each message carries a random key that works only on your computer and only until you close Bytescape.
+- **Read Only, no AI, no network.** The app has no Trash action, no delete buttons or shortcuts, no AI tab and no local MCP server. It does not start a server, accept agent keys, or read or write storage locations from settings. Duplicate checking only reads files; suggestions only inspect metadata.
 - **Nothing missed on a Mac.** macOS hides some folders from apps, like iPhone backups, Mail and Messages. Bytescape names the ones it could not read and shows how to allow access.
-- **Private.** Everything runs locally. Scanning is read-only, and nothing about your files leaves your machine, unless you let an AI app of yours read a scan. Scan data is deleted when you close the app, unless you choose to keep it for 1, 3 or 7 days.
+- **Private and self-contained.** Everything runs locally and only reads your files. Scan data lives in a private temporary folder for the current session, created with owner-only permissions, and is removed when you close the app. It never deletes old scans, old storage folders or anything outside that folder, and never follows symlinks for storage.
 
 <table>
   <tr>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/cleanup-dark.png">
-        <img src="assets/screenshots/cleanup-light.png" alt="Cleanup screen: build output, node_modules and tool caches that can be made again are selected; an old backup is left for you to decide">
+        <img src="assets/screenshots/cleanup-light.png" alt="Cleanup recommendations: build output, node_modules and tool caches that can be made again, with an old backup left for you to decide; Read Only mode does not delete anything">
       </picture>
     </td>
     <td width="50%">
@@ -48,7 +48,7 @@ See what is eating your disk. Bytescape scans a folder or a whole drive, draws i
     </td>
   </tr>
   <tr>
-    <td align="center"><sub>Cleanup: suggestions to review before moving to Trash</sub></td>
+    <td align="center"><sub>Cleanup recommendations to review; Read Only never deletes anything</sub></td>
     <td align="center"><sub>Simple mode: biggest folders first, open or copy any path</sub></td>
   </tr>
 </table>
@@ -82,10 +82,20 @@ npm run lint
 
 | Folder | What is in it |
 | --- | --- |
-| `core` | Scanning, saved scans, cleanup rules, Trash. No UI. |
-| `mcp` | The tools for AI apps: they read scans, and can ask you to move files to Trash. |
-| `src-tauri` | The desktop app around them: window and tray icon. |
+| `core` | Scanning, temporary session scans, read-only cleanup and duplicate analysis. No UI. |
+| `mcp` | Read-only scan tools for AI apps. Not connected in Read Only mode: the desktop app never starts the server or issues a key. |
+| `src-tauri` | The desktop app around them: window and tray icon. Only read-only IPC commands are registered. |
 | `src` | What you see in the window. |
+
+## Read Only mode
+
+This build is permanently Read Only by design:
+
+- There is no move-to-Trash operation in the core, no Trash IPC command in Tauri, and no delete button or shortcut in the window.
+- AI/MCP is off and disconnected: no agent server is started, no agent key exists, and the Ask AI UI is gone.
+- Scans are stored only in a fresh private temporary folder for the current session. Old scan stores, old storage paths from settings, and other files are never opened for deletion, and nothing is removed with a recursive delete.
+- Only the theme is kept in `~/.disk-space-visualizer/settings.json`; legacy storage fields in that file are ignored.
+- Analysis, treemap and simple views, file-type breakdown, duplicate search, cleanup recommendations and path viewing all remain available.
 
 ## License
 

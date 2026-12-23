@@ -1,15 +1,14 @@
 import type { CSSProperties } from "react";
 import { formatBytes } from "../format";
-import { AskAiIcon, AnalyzeIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, LogsIcon, SparklesIcon } from "./icons";
+import { AnalyzeIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, LogsIcon, SparklesIcon } from "./icons";
 
-export type Screen = "analyze" | "cleanup" | "scans" | "logs" | "ask-ai";
+export type Screen = "analyze" | "cleanup" | "scans" | "logs";
 
 const NAV: Array<{ screen: Screen; label: string; Icon: typeof AnalyzeIcon }> = [
   { screen: "analyze", label: "Analyze", Icon: AnalyzeIcon },
   { screen: "cleanup", label: "Cleanup", Icon: SparklesIcon },
   { screen: "scans", label: "Scans", Icon: ClockIcon },
-  { screen: "logs", label: "Logs", Icon: LogsIcon },
-  { screen: "ask-ai", label: "Ask AI", Icon: AskAiIcon }
+  { screen: "logs", label: "Logs", Icon: LogsIcon }
 ];
 
 interface SidebarProps {
@@ -55,7 +54,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, screen, onSetScreen, rec
         {!collapsed ? (
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--fg)", lineHeight: 1.1 }}>Bytescape</div>
-            <div style={{ fontSize: 11, color: "var(--fg-3)", lineHeight: 1.3 }}>Disk space map</div>
+            <div style={{ fontSize: 11, color: "var(--fg-3)", lineHeight: 1.3 }}>Read-only disk map</div>
           </div>
         ) : null}
       </div>

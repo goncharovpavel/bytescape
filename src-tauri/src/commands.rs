@@ -1,5 +1,9 @@
 //! What the window can ask for. Each command is one function in `src/api.ts`.
 //! `async` keeps them off the thread that draws the window.
+//!
+//! Read Only: there is no command that moves files to Trash, deletes user data,
+//! changes storage settings, or turns on AI access. Those commands are not
+//! registered, so IPC cannot reach them either.
 
 use std::{
     path::{Path, PathBuf},
@@ -13,18 +17,17 @@ use bytescape_core::{
     error::Error,
     file_types::{self, FileTypes, Files, Filter},
     hidden::{self, HiddenFolders},
-    model::{FileDates, Folder, KeepScans, ScanMeta, StartPlace, StorageSettings, Theme, TrashJob},
+    model::{FileDates, Folder, ScanMeta, StartPlace, Theme},
     open::{self, Action, Plan},
     scan::Options,
     start,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State, WebviewWindow, ipc::Invoke};
-use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{agent_server::AgentServer, window};
+use crate::window;
 
 type Core<'a> = State<'a, Arc<App>>;
 type Result<T> = std::result::Result<T, Failure>;
@@ -34,29 +37,12 @@ type Result<T> = std::result::Result<T, Failure>;
 #[serde(rename_all = "camelCase")]
 pub struct Failure {
     message: String,
-    /// Set when a scan needs another place for its data.
-    not_enough_space: Option<NotEnoughSpace>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct NotEnoughSpace {
-    storage_path: String,
-    free_bytes: u64,
-    required_bytes: u64,
 }
 
 impl<E: Into<Error>> From<E> for Failure {
     fn from(error: E) -> Self {
         let error = error.into();
-        let message = error.to_string();
-        let not_enough_space = match error {
-            Error::NotEnoughSpace { storage_path, free_bytes, required_bytes } => {
-                Some(NotEnoughSpace { storage_path, free_bytes, required_bytes })
-            }
-            _ => None,
-        };
-        Self { message, not_enough_space }
+        Self { message: error.to_string() }
     }
 }
 
@@ -66,7 +52,6 @@ pub fn all() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         scans,
         start_scan,
         stop_scan,
-        delete_scan,
         folder,
         suggestions,
         duplicates,
@@ -76,21 +61,9 @@ pub fn all() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         file_types,
         files,
         file_dates,
-        trash,
-        undo_trash,
         open_item,
         pick_folder,
-        confirm,
-        storage,
-        set_storage,
-        set_keep_scans,
-        set_theme,
-        agent_message,
-        allow_agents,
-        stop_agents,
-        agents_may_trash,
-        let_agents_trash,
-        answer_trash
+        set_theme
     ]
 }
 
@@ -115,11 +88,6 @@ fn start_scan(app: Core<'_>, folder: String, max_depth: u32, include_hidden: boo
 fn stop_scan(app: Core<'_>, scan_id: String) -> Result<()> {
     app.scan(&scan_id)?.stop();
     Ok(())
-}
-
-#[tauri::command(async)]
-fn delete_scan(app: Core<'_>, scan_id: String) -> Result<()> {
-    Ok(app.delete_scan(&scan_id)?)
 }
 
 #[tauri::command(async)]
@@ -154,17 +122,7 @@ fn file_dates(app: Core<'_>, scan_id: String, paths: Vec<String>) -> Result<Vec<
     Ok(dates::file_dates(Path::new(&scanned), &paths, &app.own_reads))
 }
 
-// ===== Files =====
-
-#[tauri::command(async)]
-fn trash(app: Core<'_>, scan_id: String, paths: Vec<String>) -> Result<TrashJob> {
-    Ok(app.trash(&scan_id, &paths)?)
-}
-
-#[tauri::command(async)]
-fn undo_trash(app: Core<'_>, job_id: String) -> bool {
-    app.undo_trash(&job_id)
-}
+// ===== Looking at files =====
 
 #[tauri::command(async)]
 fn open_item(handle: AppHandle, path: PathBuf, action: Action) -> Result<()> {
@@ -200,79 +158,11 @@ fn pick_folder(window: WebviewWindow, title: String) -> Option<PathBuf> {
     picked.and_then(|folder| folder.into_path().ok())
 }
 
-/// The window's own `confirm()` does not wait for an answer here.
-#[tauri::command(async)]
-fn confirm(window: WebviewWindow, message: String, action: String) -> bool {
-    let buttons = MessageDialogButtons::OkCancelCustom(action, "Cancel".to_owned());
-    window.dialog().message(message).title("Bytescape").parent(&window).buttons(buttons).blocking_show()
-}
-
 // ===== Settings =====
-
-#[tauri::command(async)]
-fn storage(app: Core<'_>) -> Result<StorageSettings> {
-    Ok(app.storage()?)
-}
-
-#[tauri::command(async)]
-fn set_storage(app: Core<'_>, folder: Option<PathBuf>) -> Result<StorageSettings> {
-    Ok(app.set_storage_folder(folder.as_deref())?)
-}
-
-#[tauri::command(async)]
-fn set_keep_scans(app: Core<'_>, keep: KeepScans) -> Result<StorageSettings> {
-    Ok(app.set_keep_scans(keep)?)
-}
 
 /// The page has changed already; this is for its frame, and for the next start.
 #[tauri::command(async)]
 fn set_theme(app: Core<'_>, window: WebviewWindow, theme: Theme) -> Result<()> {
     let _ = window.set_theme(Some(window::frame(theme)));
     Ok(app.set_theme(theme)?)
-}
-
-/// What the user pastes into an AI app. `None` while none may read scans.
-#[tauri::command(async)]
-fn agent_message(app: Core<'_>, server: State<'_, AgentServer>) -> Option<String> {
-    app.agent_key().map(|key| bytescape_mcp::message(&server.url(), &key, app.agents_may_trash()))
-}
-
-/// Lets AI apps in that get the message. Copied here, not by the window: a web page
-/// may only copy right after a click.
-#[tauri::command(async)]
-fn allow_agents(
-    handle: AppHandle,
-    app: Core<'_>,
-    server: State<'_, AgentServer>,
-    copy: bool,
-) -> Result<Option<String>> {
-    server.start()?;
-    app.allow_agents();
-    let message = agent_message(app, server);
-    if let Some(text) = message.as_ref().filter(|_| copy) {
-        handle.clipboard().write_text(text).map_err(std::io::Error::other)?;
-    }
-    Ok(message)
-}
-
-#[tauri::command(async)]
-fn stop_agents(app: Core<'_>, server: State<'_, AgentServer>) {
-    app.stop_agents();
-    server.stop();
-}
-
-#[tauri::command(async)]
-fn agents_may_trash(app: Core<'_>) -> bool {
-    app.agents_may_trash()
-}
-
-#[tauri::command(async)]
-fn let_agents_trash(app: Core<'_>, may: bool) {
-    app.let_agents_trash(may);
-}
-
-/// The user's answer to an AI app that wants to delete something.
-#[tauri::command(async)]
-fn answer_trash(app: Core<'_>, id: String, yes: bool) {
-    app.answer_trash(&id, yes);
 }

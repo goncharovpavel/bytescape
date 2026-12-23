@@ -97,7 +97,7 @@ fn thread_count() -> usize {
 fn out_of_space_message(scan: &Scan) -> String {
     let store = display(scan.store().parent().unwrap_or(scan.store()));
     format!(
-        "Stopped: the drive holding scan data ({store}) is almost full. Choose another location and scan again."
+        "Stopped: the drive holding temporary scan data ({store}) is almost full. Free some space there and scan again."
     )
 }
 

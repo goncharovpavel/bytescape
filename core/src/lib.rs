@@ -1,6 +1,6 @@
-//! Scanning, storage and cleanup logic of Bytescape, without any UI.
+//! Scanning and read-only cleanup analysis of Bytescape, without any UI.
+//! Nothing in here moves, changes or deletes the user's files.
 
-pub mod agent_trash;
 pub mod app;
 pub mod cleanup;
 pub mod dates;
